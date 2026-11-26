@@ -7,6 +7,8 @@ put the script into your `~/.local/bin` or symlink it there
 
 # usage
 
+The episodes have to be in the right order if you do an `ls | sort`.
+
 ## start a new show
 	
 	# the directory basename is used to remember the show by
