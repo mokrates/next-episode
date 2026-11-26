@@ -1,0 +1,73 @@
+#!/bin/bash
+
+# the basename of the current dir is what we use as SHOW
+SHOW=$(basename "$(pwd)")
+PLAYER=mpv
+DBFILE="${HOME}/.next-episode.db"
+EXTENSIONS="*.avi *.mkv *.mp4 *.ogv"
+
+shopt -s nullglob
+
+function save_last_watched_file()
+{
+    if ! [ -f "$DBFILE" ]; then
+	touch "$DBFILE"
+    fi
+    
+    B64SHOW="$(echo -n "$SHOW" | base64)"
+    B64PARAMS="$(echo -n "$2" | base64)"
+    B64LASTFILE="$(echo -n "$1" | base64)"
+    
+    cat "$DBFILE" | grep -v "^${B64SHOW}:" > "${DBFILE}.tmp"
+    echo "${B64SHOW}:${B64LASTFILE}:${B64PARAMS}" >> "${DBFILE}.tmp"
+    mv "${DBFILE}.tmp" "$DBFILE"
+}
+
+if [ -z "$1" -o "$1" = "-l" -o "$1" = "-b" ]; then
+    B64SHOW="$(echo -n "$SHOW" | base64)"
+    LINE=$(cat "$DBFILE" | grep "^${B64SHOW}:")
+    if [ -z "$LINE" ]; then
+	echo "no entry found for SHOW=$SHOW" >&2
+	exit 1
+    fi
+    LASTFILE="$(echo -n ${LINE} | cut -d: -f2 | base64 -d)"
+    PARAMS="$(echo -n ${LINE} | cut -d: -f3 | base64 -d)"
+    if [ -z "$1" ]; then
+	FILE=$(ls ${EXTENSIONS} |
+		   sort |
+		   grep --after-context=1 -F "$LASTFILE" |
+		   tail -1
+	    )
+    elif [ "$1" = "-b" ]; then
+	FILE=$(ls ${EXTENSIONS} |
+		   sort |
+		   grep --before-context=1 -F "$LASTFILE" |
+		   head -1
+	    )
+    elif [ "$1" = "-l" ]; then
+	FILE="$LASTFILE"
+    else
+	echo $USAGE
+    fi
+else
+    FILE="$1"
+    shift
+    PARAMS="$@"
+fi
+
+echo "Next file is: $FILE. Play?"
+echo -n "answer n for no: "
+read ANSWER
+
+if [[ "$ANSWER" != "n" ]]; then
+    ${PLAYER} "$FILE" ${PARAMS}
+fi
+    
+echo "Save $FILE as last played?"
+echo -n "answer n for no: "
+read ANSWER
+
+if [[ "$ANSWER" != "n" ]]; then
+    save_last_watched_file "$FILE" "$PARAMS"
+    echo "saved"
+fi
