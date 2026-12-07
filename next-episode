@@ -4,9 +4,7 @@
 SHOW=$(basename "$(pwd)")
 PLAYER=mpv
 DBFILE="${HOME}/.next-episode.db"
-EXTENSIONS="*.avi *.mkv *.mp4 *.ogv"
-
-shopt -s nullglob
+EXTENSIONS="*.avi *.mkv *.mp4"
 
 function save_last_watched_file()
 {
@@ -14,9 +12,9 @@ function save_last_watched_file()
 	touch "$DBFILE"
     fi
     
-    B64SHOW="$(echo -n "$SHOW" | base64)"
-    B64PARAMS="$(echo -n "$2" | base64)"
-    B64LASTFILE="$(echo -n "$1" | base64)"
+    B64SHOW="$(echo -n "$SHOW" | base64 -w0)"
+    B64PARAMS="$(echo -n "$2" | base64 -w0)"
+    B64LASTFILE="$(echo -n "$1" | base64 -w0)"
     
     cat "$DBFILE" | grep -v "^${B64SHOW}:" > "${DBFILE}.tmp"
     echo "${B64SHOW}:${B64LASTFILE}:${B64PARAMS}" >> "${DBFILE}.tmp"
@@ -24,7 +22,7 @@ function save_last_watched_file()
 }
 
 if [ -z "$1" -o "$1" = "-l" -o "$1" = "-b" ]; then
-    B64SHOW="$(echo -n "$SHOW" | base64)"
+    B64SHOW="$(echo -n "$SHOW" | base64 -w0)"
     LINE=$(cat "$DBFILE" | grep "^${B64SHOW}:")
     if [ -z "$LINE" ]; then
 	echo "no entry found for SHOW=$SHOW" >&2
